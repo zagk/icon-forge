@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { createText, DEFAULT_SPEC, normalizeSpec } from '../presets';
+import { renderSvg } from '../render';
+import { buildShape } from '../shapes';
+import { layoutText } from '../text';
+import type { IconSpec, ShapeKey } from '../types';
+
+const SHAPES: ShapeKey[] = [
+  'document',
+  'folder',
+  'rounded',
+  'squircle',
+  'circle',
+  'hexagon',
+  'shield',
+  'tag',
+];
+
+describe('buildShape', () => {
+  it.each(SHAPES)('%s 는 닫힌 path 를 만든다', (shape) => {
+    const geo = buildShape(shape, 40);
+    expect(geo.body.startsWith('M')).toBe(true);
+    expect(geo.body.endsWith('Z')).toBe(true);
+    expect(geo.body.length).toBeGreaterThan(20);
+  });
+
+  it('문서형만 접힌 모서리를 가진다', () => {
+    expect(buildShape('document', 30).fold).toBeTruthy();
+    expect(buildShape('circle', 30).fold).toBeNull();
+  });
+});
+
+describe('layoutText', () => {
+  it('자동 맞춤이 최대 너비를 넘지 않는다', () => {
+    const layer = createText({ text: 'VERYLONGCAPTION', size: 300, maxWidth: 500, autoFit: true });
+    const layout = layoutText(layer);
+    expect(layout.width).toBeLessThanOrEqual(500 + 1);
+    expect(layout.size).toBeLessThan(300);
+  });
+
+  it('여러 줄을 처리한다', () => {
+    const layout = layoutText(createText({ text: 'A\nB\nC', size: 100, lineHeight: 1.2, autoFit: false }));
+    expect(layout.lines).toHaveLength(3);
+    expect(layout.height).toBeCloseTo(360, 0);
+  });
+});
+
+describe('renderSvg', () => {
+  const spec: IconSpec = structuredClone(DEFAULT_SPEC);
+
+  it('유효한 svg 루트와 그라디언트를 포함한다', () => {
+    const svg = renderSvg(spec);
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('linearGradient');
+    expect(svg).toContain('</svg>');
+  });
+
+  it('includeText=false 면 텍스트를 그리지 않는다', () => {
+    const withText = renderSvg(spec);
+    const without = renderSvg(spec, { includeText: false });
+    expect(withText).toContain('<text');
+    expect(without).not.toContain('<text');
+  });
+
+  it('id 접두사로 defs 충돌을 막는다', () => {
+    const svg = renderSvg(spec, { idPrefix: 'abc' });
+    expect(svg).toContain('id="abc-grad"');
+    expect(svg).toContain('url(#abc-grad)');
+  });
+});
+
+describe('normalizeSpec', () => {
+  it('잘못된 입력을 거부한다', () => {
+    expect(normalizeSpec(null)).toBeNull();
+    expect(normalizeSpec({})).toBeNull();
+  });
+
+  it('부분 데이터를 기본값과 병합한다', () => {
+    const spec = normalizeSpec({ colors: { base: '#ff0000' }, style: {} });
+    expect(spec?.colors.base).toBe('#ff0000');
+    expect(spec?.shape).toBe(DEFAULT_SPEC.shape);
+    expect(spec?.texts.length).toBeGreaterThan(0);
+  });
+});

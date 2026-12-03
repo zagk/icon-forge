@@ -1,0 +1,176 @@
+import { GLYPHS } from './glyphs.generated';
+import { buildShape } from './shapes';
+import { FONTS, layoutText, lineOffsets, textAnchor } from './text';
+import type { IconSpec, TextLayer } from './types';
+
+export interface RenderOptions {
+  /** 출력 width/height 속성 (viewBox 는 항상 1024) */
+  size?: number;
+  /** 텍스트 레이어 포함 여부. PNG 래스터화 시에는 Canvas 로 따로 그린다. */
+  includeText?: boolean;
+  /** SVG 내부 id 충돌 방지용 접두사 */
+  idPrefix?: string;
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+/** 저장된 데이터가 변조되어도 SVG 속성 주입이 불가능하도록 색상을 검증한다. */
+function safeColor(value: unknown, fallback: string): string {
+  return typeof value === 'string' && HEX_RE.test(value.trim()) ? value.trim() : fallback;
+}
+
+function gradientCoords(angle: number) {
+  const rad = (angle * Math.PI) / 180;
+  const ux = Math.sin(rad);
+  const uy = Math.cos(rad);
+  const c = 512;
+  return {
+    x1: c - ux * c,
+    y1: c - uy * c,
+    x2: c + ux * c,
+    y2: c + uy * c,
+  };
+}
+
+function renderTextLayer(layer: TextLayer): string {
+  const layout = layoutText(layer);
+  const anchors = textAnchor(layer.align);
+  const parts: string[] = [];
+  parts.push(
+    `<g transform="translate(${round(layer.x)} ${round(layer.y)}) rotate(${round(layer.rotation)})">`,
+  );
+
+  if (layout.pill) {
+    const p = layout.pill;
+    parts.push(
+      `<rect x="${round(p.x)}" y="${round(p.y)}" width="${round(p.w)}" height="${round(
+        p.h,
+      )}" rx="${round(p.r)}" fill="${safeColor(layer.pillColor, '#0B1220')}" fill-opacity="${round(
+        layer.pillOpacity,
+      )}"/>`,
+    );
+  }
+
+  const offsets = lineOffsets(layout);
+  layout.lines.forEach((line, i) => {
+    if (!line) return;
+    parts.push(
+      `<text x="0" y="${round(offsets[i])}" text-anchor="${anchors}" ` +
+        `font-family="${esc(FONTS[layer.font].css)}" font-size="${round(layout.size)}" ` +
+        `font-weight="${layer.weight}" letter-spacing="${round(layer.letterSpacing)}" ` +
+        `fill="${safeColor(layer.color, '#FFFFFF')}" dominant-baseline="central" xml:space="preserve">${esc(line)}</text>`,
+    );
+  });
+
+  parts.push('</g>');
+  return parts.join('');
+}
+
+const round = (v: number) => Math.round(v * 100) / 100;
+
+export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
+  const { size = 1024, includeText = true, idPrefix = 'icf' } = options;
+  const ids = {
+    grad: `${idPrefix}-grad`,
+    shadow: `${idPrefix}-shadow`,
+    grain: `${idPrefix}-grain`,
+    clip: `${idPrefix}-clip`,
+  };
+
+  const shape = buildShape(spec.shape, spec.style.radius);
+  const base = safeColor(spec.colors.base, '#3B82F6');
+  const accent = safeColor(spec.colors.accent, '#1D4ED8');
+  const ink = safeColor(spec.colors.ink, '#FFFFFF');
+  const mode = spec.colors.mode;
+  const angle = spec.colors.angle;
+  const grad = gradientCoords(angle);
+  const bodyFill = mode === 'gradient' ? `url(#${ids.grad})` : base;
+
+  const visibleTexts = spec.texts.filter((t) => t.visible && t.text.trim().length > 0);
+  const hasBadge = visibleTexts.some((t) => t.y > 680);
+  const glyphCy = hasBadge ? 432 : 512;
+  const glyphMarkup = spec.glyph ? GLYPHS[spec.glyph] : undefined;
+
+  const defs: string[] = [
+    `<clipPath id="${ids.clip}"><path d="${shape.body}"/></clipPath>`,
+  ];
+
+  if (mode === 'gradient') {
+    defs.push(
+      `<linearGradient id="${ids.grad}" gradientUnits="userSpaceOnUse" x1="${round(
+        grad.x1,
+      )}" y1="${round(grad.y1)}" x2="${round(grad.x2)}" y2="${round(grad.y2)}">` +
+        `<stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${accent}"/>` +
+        `</linearGradient>`,
+    );
+  }
+
+  if (spec.style.shadow > 0) {
+    defs.push(
+      `<filter id="${ids.shadow}" x="-25%" y="-25%" width="150%" height="160%">` +
+        `<feDropShadow dx="0" dy="${round(8 + 12 * spec.style.shadow)}" stdDeviation="${round(
+          8 + 8 * spec.style.shadow,
+        )}" flood-color="#000000" flood-opacity="${round(0.5 * spec.style.shadow)}"/>` +
+        `</filter>`,
+    );
+  }
+
+  if (spec.style.grain > 0) {
+    defs.push(
+      `<filter id="${ids.grain}" x="0" y="0" width="100%" height="100%">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" result="n"/>` +
+        `<feColorMatrix type="saturate" values="0"/>` +
+        `</filter>`,
+    );
+  }
+
+  const body = [
+    `<path d="${shape.body}" fill="${bodyFill}"${
+      spec.style.shadow > 0 ? ` filter="url(#${ids.shadow})"` : ''
+    }/>`,
+  ];
+
+  if (shape.fold && spec.style.fold) {
+    body.push(`<path d="${shape.fold}" fill="#ffffff" fill-opacity="0.26"/>`);
+  }
+
+  // 안쪽 테두리로 경계를 또렷하게
+  body.push(
+    `<path d="${shape.body}" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="3"/>`,
+  );
+
+  if (spec.style.grain > 0) {
+    body.push(
+      `<g clip-path="url(#${ids.clip})"><rect width="1024" height="1024" filter="url(#${ids.grain})" ` +
+        `opacity="${round(spec.style.grain)}" style="mix-blend-mode:overlay"/></g>`,
+    );
+  }
+
+  const glyph = glyphMarkup
+    ? (() => {
+        const box = 1024 * spec.style.glyphScale;
+        const k = box / 24;
+        const stroke = Math.max(0.5, spec.style.glyphStroke) / k;
+        return (
+          `<g transform="translate(512 ${round(glyphCy)}) scale(${round(k)}) translate(-12 -12)" ` +
+          `fill="none" stroke="${safeColor(spec.glyphColor, ink)}" stroke-width="${round(stroke)}" ` +
+          `stroke-linecap="round" stroke-linejoin="round">${glyphMarkup}</g>`
+        );
+      })()
+    : '';
+
+  const texts = includeText ? visibleTexts.map(renderTextLayer).join('') : '';
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024" ` +
+    `role="img" aria-label="file icon">` +
+    `<defs>${defs.join('')}</defs>` +
+    body.join('') +
+    glyph +
+    texts +
+    `</svg>`
+  );
+}
