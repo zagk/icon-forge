@@ -36,6 +36,9 @@ export interface IconStyle {
   glyphScale: number;
   /** 글리프 선 두께 (1024 기준) */
   glyphStroke: number;
+  /** 글리프 가로/세로 오프셋 (1024 기준) */
+  glyphX: number;
+  glyphY: number;
   /** 노이즈/그레인 0-0.35 */
   grain: number;
   /** 그림자 0-1 */
@@ -76,6 +79,16 @@ export interface TextLayer {
   maxWidth: number;
 }
 
+export interface ImageLayer {
+  /** data:image/... URL */
+  src: string;
+  /** 중심 기준 오프셋 (1024 좌표계) */
+  x: number;
+  y: number;
+  /** 캔버스 대비 크기 0.05-1 */
+  scale: number;
+}
+
 export interface IconSpec {
   version: 1;
   shape: ShapeKey;
@@ -85,6 +98,8 @@ export interface IconSpec {
   glyph: string | null;
   /** null 이면 colors.ink 사용 */
   glyphColor: string | null;
+  /** 가져온 이미지 (도형 안쪽에 클립되어 표시) */
+  image: ImageLayer | null;
   texts: TextLayer[];
 }
 

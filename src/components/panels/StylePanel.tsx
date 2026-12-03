@@ -8,24 +8,6 @@ export function StylePanel({ spec, updateStyle }: PanelProps) {
   return (
     <div className="stack">
       <Slider
-        label="글리프 크기"
-        value={style.glyphScale}
-        min={0.15}
-        max={0.85}
-        step={0.01}
-        digits={2}
-        onChange={(glyphScale) => updateStyle({ glyphScale })}
-        defaultValue={d.glyphScale}
-      />
-      <Slider
-        label="글리프 선 두께"
-        value={style.glyphStroke}
-        min={12}
-        max={110}
-        onChange={(glyphStroke) => updateStyle({ glyphStroke })}
-        defaultValue={d.glyphStroke}
-      />
-      <Slider
         label="노이즈 질감"
         value={style.grain}
         min={0}

@@ -1,4 +1,4 @@
-import type { IconSpec, ShapeKey, TextLayer } from './types';
+import type { IconSpec, ImageLayer, ShapeKey, TextLayer } from './types';
 
 export function uid(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -57,12 +57,15 @@ export const DEFAULT_SPEC: IconSpec = {
     shapeOutlineColor: '#0B1220',
     glyphScale: 0.5,
     glyphStroke: 44,
+    glyphX: 0,
+    glyphY: 0,
     grain: 0.05,
     shadow: 0.45,
     fold: true,
   },
   glyph: 'file-text',
   glyphColor: null,
+  image: null,
   texts: [createText({ text: 'FILE' })],
 };
 
@@ -107,12 +110,15 @@ function makePreset(o: PresetInput): Preset {
       shapeOutlineColor: '#0B1220',
       glyphScale: o.glyphScale ?? 0.48,
       glyphStroke: 44,
+      glyphX: 0,
+      glyphY: 0,
       grain: 0.05,
       shadow: 0.45,
       fold: (o.shape ?? 'document') === 'document',
     },
     glyph: o.glyph,
     glyphColor: null,
+    image: null,
     texts: o.label
       ? [
           createText({
@@ -184,12 +190,33 @@ export function cloneSpec(spec: IconSpec): IconSpec {
   return structuredClone(spec);
 }
 
+const IMAGE_SRC_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-z0-9+/=\s]+$/i;
+
+export function isSafeImageSrc(src: unknown): src is string {
+  return typeof src === 'string' && IMAGE_SRC_RE.test(src);
+}
+
 /** JSON 가져오기 결과를 안전하게 보정 */
 export function normalizeSpec(input: unknown): IconSpec | null {
   if (!input || typeof input !== 'object') return null;
   const raw = input as Partial<IconSpec>;
   if (!raw.colors || !raw.style) return null;
   const base = cloneSpec(DEFAULT_SPEC);
+  const num = (v: unknown, fallback: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const imageRaw = raw.image as Partial<ImageLayer> | null | undefined;
+  const image: ImageLayer | null =
+    imageRaw && isSafeImageSrc(imageRaw.src)
+      ? {
+          src: imageRaw.src,
+          x: num(imageRaw.x, 0),
+          y: num(imageRaw.y, 0),
+          scale: Math.min(1, Math.max(0.05, num(imageRaw.scale, 0.55))),
+        }
+      : null;
+
   const spec: IconSpec = {
     version: 1,
     shape: raw.shape ?? base.shape,
@@ -197,6 +224,7 @@ export function normalizeSpec(input: unknown): IconSpec | null {
     style: { ...base.style, ...raw.style },
     glyph: raw.glyph === undefined ? base.glyph : raw.glyph,
     glyphColor: raw.glyphColor ?? null,
+    image,
     texts: Array.isArray(raw.texts)
       ? raw.texts.map((t) => createText(t as Partial<TextLayer>))
       : base.texts,

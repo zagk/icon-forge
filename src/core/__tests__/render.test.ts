@@ -80,6 +80,30 @@ describe('renderSvg', () => {
     expect(renderSvg(spec)).not.toContain('paint-order="stroke"');
   });
 
+  it('글리프 위치 오프셋이 transform 에 반영된다', () => {
+    const moved = structuredClone(spec);
+    moved.style.glyphX = 100;
+    moved.style.glyphY = -50;
+    expect(renderSvg(moved)).toContain('translate(612 382)');
+  });
+
+  it('이미지를 <image> 로 그린다', () => {
+    const withImage = structuredClone(spec);
+    withImage.image = {
+      src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==',
+      x: 0,
+      y: 0,
+      scale: 0.5,
+    };
+    expect(renderSvg(withImage)).toContain('<image');
+  });
+
+  it('안전하지 않은 이미지 src 는 무시한다', () => {
+    const bad = structuredClone(spec);
+    bad.image = { src: 'javascript:alert(1)', x: 0, y: 0, scale: 0.5 };
+    expect(renderSvg(bad)).not.toContain('<image');
+  });
+
   it('도형 아웃라인을 켜면 body 에 stroke 가 그려진다', () => {
     const outlined = structuredClone(spec);
     outlined.style.shapeOutline = 10;

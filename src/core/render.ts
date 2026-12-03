@@ -1,3 +1,4 @@
+import { isSafeImageSrc } from './presets';
 import { GLYPHS } from './glyphs.generated';
 import { buildShape, shapeScaleFactor } from './shapes';
 import { FONTS, layoutText, lineOffsets, textAnchor } from './text';
@@ -98,8 +99,11 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
 
   const visibleTexts = spec.texts.filter((t) => t.visible && t.text.trim().length > 0);
   const hasBadge = visibleTexts.some((t) => t.y > 680);
-  const glyphCy = hasBadge ? 432 : 512;
+  const baseCy = hasBadge ? 432 : 512;
+  const glyphCx = 512 + (spec.style.glyphX ?? 0);
+  const glyphCy = baseCy + (spec.style.glyphY ?? 0);
   const glyphMarkup = spec.glyph ? GLYPHS[spec.glyph] : undefined;
+  const image = spec.image && isSafeImageSrc(spec.image.src) ? spec.image : null;
 
   const k = shapeScaleFactor(spec.style.shapeScale);
   const t = `translate(512 512) scale(${round(k)}) translate(-512 -512)`;
@@ -170,9 +174,23 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
         const k = box / 24;
         const stroke = Math.max(0.5, spec.style.glyphStroke) / k;
         return (
-          `<g transform="translate(512 ${round(glyphCy)}) scale(${round(k)}) translate(-12 -12)" ` +
+          `<g transform="translate(${round(glyphCx)} ${round(glyphCy)}) scale(${round(k)}) translate(-12 -12)" ` +
           `fill="none" stroke="${safeColor(spec.glyphColor, ink)}" stroke-width="${round(stroke)}" ` +
           `stroke-linecap="round" stroke-linejoin="round">${glyphMarkup}</g>`
+        );
+      })()
+    : '';
+
+  const imageEl = image
+    ? (() => {
+        const box = 1024 * Math.min(1, Math.max(0.05, image.scale));
+        const cx = 512 + image.x;
+        const cy = baseCy + image.y;
+        return (
+          `<g clip-path="url(#${ids.clip})">` +
+          `<image href="${image.src}" x="${round(cx - box / 2)}" y="${round(cy - box / 2)}" ` +
+          `width="${round(box)}" height="${round(box)}" preserveAspectRatio="xMidYMid meet"/>` +
+          `</g>`
         );
       })()
     : '';
@@ -186,6 +204,7 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
     `role="img" aria-label="file icon">` +
     `<defs>${defs.join('')}</defs>` +
     body.join('') +
+    imageEl +
     glyph +
     texts +
     `</svg>`
