@@ -1,7 +1,7 @@
 import { FONT_KEYS, FONTS } from '../../core/text';
 import { TEXT_DEFAULTS } from '../../core/presets';
 import type { TextLayer } from '../../core/types';
-import { ColorField, NumberField, Segmented, Slider, Toggle } from '../ui';
+import { ColorField, Segmented, Slider, Toggle } from '../ui';
 import type { PanelProps } from '../panel-types';
 
 export interface TextPanelProps extends PanelProps {
@@ -159,6 +159,23 @@ export function TextPanel({
           </div>
 
           <Slider
+            label="X 위치"
+            value={selected.x}
+            min={0}
+            max={1024}
+            onChange={(x) => set({ x })}
+            defaultValue={TEXT_DEFAULTS.x}
+          />
+          <Slider
+            label="Y 위치"
+            value={selected.y}
+            min={0}
+            max={1024}
+            onChange={(y) => set({ y })}
+            defaultValue={TEXT_DEFAULTS.y}
+          />
+
+          <Slider
             label="크기"
             value={selected.size}
             min={20}
@@ -183,6 +200,15 @@ export function TextPanel({
             digits={2}
             onChange={(lineHeight) => set({ lineHeight })}
             defaultValue={TEXT_DEFAULTS.lineHeight}
+          />
+          <Slider
+            label="회전"
+            value={selected.rotation}
+            min={-180}
+            max={180}
+            onChange={(rotation) => set({ rotation })}
+            suffix="°"
+            defaultValue={TEXT_DEFAULTS.rotation}
           />
 
           <Segmented
@@ -217,21 +243,6 @@ export function TextPanel({
               />
             </>
           )}
-
-          <div className="two-col">
-            <NumberField label="X" value={selected.x} min={0} max={1024} onChange={(x) => set({ x })} />
-            <NumberField label="Y" value={selected.y} min={0} max={1024} onChange={(y) => set({ y })} />
-          </div>
-
-          <Slider
-            label="회전"
-            value={selected.rotation}
-            min={-180}
-            max={180}
-            onChange={(rotation) => set({ rotation })}
-            suffix="°"
-            defaultValue={TEXT_DEFAULTS.rotation}
-          />
 
           <div className="toggle-row">
             <Toggle label="대문자" checked={selected.uppercase} onChange={(uppercase) => set({ uppercase })} />
