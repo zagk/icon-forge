@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLYPHS, PHOSPHOR_KEYS } from '../glyphs.generated';
 import { createText, DEFAULT_SPEC, normalizeSpec } from '../presets';
 import { renderSvg } from '../render';
 import { buildShape, shapeScaleFactor } from '../shapes';
@@ -85,6 +86,18 @@ describe('renderSvg', () => {
     moved.style.glyphX = 100;
     moved.style.glyphY = -50;
     expect(renderSvg(moved)).toContain('translate(612 382)');
+  });
+
+  it('Phosphor 글리프는 fill 로 렌더링된다', () => {
+    expect(GLYPHS['file'].fill).toBe(false);
+    expect(GLYPHS['ph-image'].fill).toBe(true);
+    expect(PHOSPHOR_KEYS).toContain('ph-image');
+
+    const filled = structuredClone(spec);
+    filled.glyph = 'ph-image';
+    expect(renderSvg(filled)).toMatch(
+      /<g transform="translate\(512 432\) scale\(2\) translate\(-128 -128\)" fill="#FFFFFF">/,
+    );
   });
 
   it('이미지를 <image> 로 그린다', () => {

@@ -102,7 +102,7 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
   const baseCy = hasBadge ? 432 : 512;
   const glyphCx = 512 + (spec.style.glyphX ?? 0);
   const glyphCy = baseCy + (spec.style.glyphY ?? 0);
-  const glyphMarkup = spec.glyph ? GLYPHS[spec.glyph] : undefined;
+  const glyphDef = spec.glyph ? GLYPHS[spec.glyph] : undefined;
   const image = spec.image && isSafeImageSrc(spec.image.src) ? spec.image : null;
 
   const k = shapeScaleFactor(spec.style.shapeScale);
@@ -168,15 +168,26 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
     );
   }
 
-  const glyph = glyphMarkup
+  const glyph = glyphDef
     ? (() => {
         const box = 1024 * spec.style.glyphScale;
-        const k = box / 24;
+        const vb = glyphDef.viewBox;
+        const k = box / vb;
+        const half = vb / 2;
+        const color = safeColor(spec.glyphColor, ink);
+        const transform =
+          `translate(${round(glyphCx)} ${round(glyphCy)}) scale(${round(k)}) ` +
+          `translate(${-half} ${-half})`;
+
+        if (glyphDef.fill) {
+          return `<g transform="${transform}" fill="${color}">${glyphDef.markup}</g>`;
+        }
+
         const stroke = Math.max(0.5, spec.style.glyphStroke) / k;
         return (
-          `<g transform="translate(${round(glyphCx)} ${round(glyphCy)}) scale(${round(k)}) translate(-12 -12)" ` +
-          `fill="none" stroke="${safeColor(spec.glyphColor, ink)}" stroke-width="${round(stroke)}" ` +
-          `stroke-linecap="round" stroke-linejoin="round">${glyphMarkup}</g>`
+          `<g transform="${transform}" fill="none" stroke="${color}" ` +
+          `stroke-width="${round(stroke)}" stroke-linecap="round" stroke-linejoin="round">` +
+          `${glyphDef.markup}</g>`
         );
       })()
     : '';

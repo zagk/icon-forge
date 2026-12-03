@@ -13,8 +13,9 @@
 - **모양 9종** — 문서(접힌 모서리), 세로 사각, 폴더, 둥근 사각, 스쿼클(iOS), 원, 육각형, 방패, 태그
   - **모양 크기** 50~100% 로 조절해 여백 없이 캔버스를 꽉 채울 수 있습니다.
   - 모양 자체에도 **아웃라인**(두께·색)을 넣을 수 있습니다.
-- **글리프 127종** — [lucide](https://lucide.dev) 아이콘을 내장 (검색 지원)
-  - **크기 · 선 두께 · 가로/세로 위치**를 글리프 탭에서 바로 조절합니다.
+- **글리프 346종** — [lucide](https://lucide.dev) 127종(선) + [Phosphor](https://phosphoricons.com) 219종(면) 내장
+  - **전체 / 기본 / Phosphor** 필터와 검색을 지원합니다.
+  - **크기 · 선 두께 · 가로/세로 위치**를 글리프 탭에서 바로 조절합니다. (Phosphor는 면 아이콘이라 선 두께 대신 크기·위치로 조정)
 - **이미지 가져오기** — PNG · JPG · SVG · WebP · GIF 를 도형 안쪽에 배치 (자동 다운스케일·압축)
   - 크기와 위치를 조절할 수 있고, 도형 밖으로 나가는 부분은 자동으로 잘립니다.
 - **텍스트 레이어** — 여러 개 추가/복제, 드래그 이동, 회전, 자간·줄간격, 자동 맞춤, 알약 배경, 아웃라인(두께·색)
@@ -163,7 +164,8 @@ IconSpec(JSON)
 
 ## 크레딧
 
-- 글리프 기하: [lucide](https://lucide.dev) — ISC License
+- 글리프 기하: [lucide](https://lucide.dev) — ISC License, [Phosphor Icons](https://phosphoricons.com) — MIT License
+  - 전체 라이선스 전문은 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) 참고
 - 폰트: 사용자 시스템 폰트 (별도 번들 없음)
 
 ## 라이선스

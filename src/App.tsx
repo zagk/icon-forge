@@ -213,7 +213,7 @@ export default function App() {
 
       <footer className="footer">
         <span>Icon Forge · MIT License</span>
-        <span>글리프: lucide (ISC)</span>
+        <span>글리프: lucide (ISC) · Phosphor (MIT)</span>
       </footer>
     </div>
   );

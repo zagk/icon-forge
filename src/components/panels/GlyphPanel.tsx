@@ -1,22 +1,33 @@
 import { useMemo, useRef, useState } from 'react';
-import { GLYPHS, GLYPH_KEYS } from '../../core/glyphs.generated';
+import {
+  GLYPHS,
+  GLYPH_KEYS,
+  LUCIDE_KEYS,
+  PHOSPHOR_KEYS,
+} from '../../core/glyphs.generated';
 import { importImageFile } from '../../core/image';
 import { DEFAULT_SPEC } from '../../core/presets';
-import { Slider } from '../ui';
+import { Segmented, Slider } from '../ui';
 import type { PanelProps } from '../panel-types';
+
+type GlyphSource = 'all' | 'lucide' | 'phosphor';
 
 export function GlyphPanel({ spec, update, updateStyle }: PanelProps) {
   const [query, setQuery] = useState('');
+  const [source, setSource] = useState<GlyphSource>('all');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const image = spec.image;
+  const selectedDef = spec.glyph ? GLYPHS[spec.glyph] : undefined;
 
   const keys = useMemo(() => {
+    const base =
+      source === 'all' ? GLYPH_KEYS : source === 'lucide' ? LUCIDE_KEYS : PHOSPHOR_KEYS;
     const q = query.trim().toLowerCase();
-    if (!q) return GLYPH_KEYS;
-    return GLYPH_KEYS.filter((k) => k.includes(q));
-  }, [query]);
+    if (!q) return base;
+    return base.filter((k) => k.includes(q));
+  }, [query, source]);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -39,11 +50,7 @@ export function GlyphPanel({ spec, update, updateStyle }: PanelProps) {
       <div className="section-head">
         <span className="field-label">이미지</span>
         {image && (
-          <button
-            type="button"
-            className="mini danger"
-            onClick={() => update({ image: null })}
-          >
+          <button type="button" className="mini danger" onClick={() => update({ image: null })}>
             제거
           </button>
         )}
@@ -100,6 +107,15 @@ export function GlyphPanel({ spec, update, updateStyle }: PanelProps) {
       <div className="divider" />
 
       <span className="field-label">글리프</span>
+      <Segmented
+        value={source}
+        onChange={setSource}
+        options={[
+          { value: 'all', label: '전체' },
+          { value: 'lucide', label: '기본' },
+          { value: 'phosphor', label: 'Phosphor' },
+        ]}
+      />
       <input
         className="search"
         placeholder="글리프 검색 (영문)"
@@ -117,26 +133,29 @@ export function GlyphPanel({ spec, update, updateStyle }: PanelProps) {
         >
           <span className="glyph-none">∅</span>
         </button>
-        {keys.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`glyph-card ${spec.glyph === key ? 'sel' : ''}`}
-            onClick={() => update({ glyph: key })}
-            title={key}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-              dangerouslySetInnerHTML={{ __html: GLYPHS[key] }}
-            />
-          </button>
-        ))}
+        {keys.map((key) => {
+          const def = GLYPHS[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`glyph-card ${spec.glyph === key ? 'sel' : ''}`}
+              onClick={() => update({ glyph: key })}
+              title={key}
+            >
+              <svg
+                viewBox={`0 0 ${def.viewBox} ${def.viewBox}`}
+                fill={def.fill ? 'currentColor' : 'none'}
+                stroke={def.fill ? 'none' : 'currentColor'}
+                strokeWidth={def.fill ? undefined : 1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+                dangerouslySetInnerHTML={{ __html: def.markup }}
+              />
+            </button>
+          );
+        })}
       </div>
       {keys.length === 0 && <p className="panel-note">검색 결과가 없습니다.</p>}
 
@@ -152,14 +171,20 @@ export function GlyphPanel({ spec, update, updateStyle }: PanelProps) {
         onChange={(glyphScale) => updateStyle({ glyphScale })}
         defaultValue={DEFAULT_SPEC.style.glyphScale}
       />
-      <Slider
-        label="글리프 선 두께"
-        value={spec.style.glyphStroke}
-        min={12}
-        max={110}
-        onChange={(glyphStroke) => updateStyle({ glyphStroke })}
-        defaultValue={DEFAULT_SPEC.style.glyphStroke}
-      />
+      {selectedDef?.fill ? (
+        <p className="panel-note tight">
+          Phosphor 아이콘은 면(fill) 형태라 선 두께 대신 크기·위치로 조정합니다.
+        </p>
+      ) : (
+        <Slider
+          label="글리프 선 두께"
+          value={spec.style.glyphStroke}
+          min={12}
+          max={110}
+          onChange={(glyphStroke) => updateStyle({ glyphStroke })}
+          defaultValue={DEFAULT_SPEC.style.glyphStroke}
+        />
+      )}
       <Slider
         label="가로 위치"
         value={spec.style.glyphX}
