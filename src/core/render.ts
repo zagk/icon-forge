@@ -1,5 +1,5 @@
 import { GLYPHS } from './glyphs.generated';
-import { buildShape } from './shapes';
+import { buildShape, shapeScaleFactor } from './shapes';
 import { FONTS, layoutText, lineOffsets, textAnchor } from './text';
 import type { IconSpec, TextLayer } from './types';
 
@@ -101,8 +101,12 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
   const glyphCy = hasBadge ? 432 : 512;
   const glyphMarkup = spec.glyph ? GLYPHS[spec.glyph] : undefined;
 
+  const k = shapeScaleFactor(spec.style.shapeScale);
+  const t = `translate(512 512) scale(${round(k)}) translate(-512 -512)`;
+  const outlineWidth = spec.style.shapeOutline;
+
   const defs: string[] = [
-    `<clipPath id="${ids.clip}"><path d="${shape.body}"/></clipPath>`,
+    `<clipPath id="${ids.clip}"><path d="${shape.body}" transform="${t}"/></clipPath>`,
   ];
 
   if (mode === 'gradient') {
@@ -134,20 +138,24 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
     );
   }
 
-  const body = [
-    `<path d="${shape.body}" fill="${bodyFill}"${
+  const outlineStroke =
+    outlineWidth > 0
+      ? ` stroke="${safeColor(spec.style.shapeOutlineColor, '#0B1220')}"` +
+        ` stroke-width="${round(outlineWidth)}" stroke-linejoin="round" paint-order="stroke"`
+      : ' stroke="#ffffff" stroke-opacity="0.12" stroke-width="3"';
+
+  const body: string[] = [
+    `<g transform="${t}"${
       spec.style.shadow > 0 ? ` filter="url(#${ids.shadow})"` : ''
-    }/>`,
+    }>`,
+    `<path d="${shape.body}" fill="${bodyFill}"${outlineStroke}/>`,
   ];
 
   if (shape.fold && spec.style.fold) {
     body.push(`<path d="${shape.fold}" fill="#ffffff" fill-opacity="0.26"/>`);
   }
 
-  // 안쪽 테두리로 경계를 또렷하게
-  body.push(
-    `<path d="${shape.body}" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="3"/>`,
-  );
+  body.push('</g>');
 
   if (spec.style.grain > 0) {
     body.push(
@@ -170,7 +178,7 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
     : '';
 
   const texts = includeText
-    ? visibleTexts.map((layer) => renderTextLayer(layer, shape.textWidth)).join('')
+    ? visibleTexts.map((layer) => renderTextLayer(layer, shape.textWidth * k)).join('')
     : '';
 
   return (

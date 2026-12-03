@@ -85,6 +85,17 @@ export function buildShape(shape: ShapeKey, radiusPct = 30): ShapeGeometry {
   return { ...buildShapeGeometry(shape, radiusPct), textWidth: TEXT_WIDTH[shape] };
 }
 
+const BASE_PAD = 60;
+/** shapeScale 88% 일 때 기본 여백(60)이 되도록 맞춘 선형 구간 */
+const SCALE_SPAN = 12;
+
+/** 도형 크기(%) → 중심 기준 확대 계수. 100% 면 캔버스를 꽉 채운다. */
+export function shapeScaleFactor(sizePct: number): number {
+  const pct = Math.min(100, Math.max(50, sizePct));
+  const pad = ((100 - pct) / SCALE_SPAN) * BASE_PAD;
+  return (SIZE / 2 - Math.max(0, pad)) / (SIZE / 2 - BASE_PAD);
+}
+
 function buildShapeGeometry(
   shape: ShapeKey,
   radiusPct = 30,

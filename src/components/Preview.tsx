@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { renderSvg } from '../core/render';
-import { buildShape } from '../core/shapes';
+import { buildShape, shapeScaleFactor } from '../core/shapes';
 import { layoutText } from '../core/text';
 import type { IconSpec, TextLayer } from '../core/types';
 import { Segmented } from './ui';
@@ -28,8 +28,10 @@ export function Preview({
 }) {
   const svg = useMemo(() => renderSvg(spec, { idPrefix: 'main', size: 1024 }), [spec]);
   const textWidthCap = useMemo(
-    () => buildShape(spec.shape, spec.style.radius).textWidth,
-    [spec.shape, spec.style.radius],
+    () =>
+      buildShape(spec.shape, spec.style.radius).textWidth *
+      shapeScaleFactor(spec.style.shapeScale),
+    [spec.shape, spec.style.radius, spec.style.shapeScale],
   );
   const strip = useMemo(
     () =>

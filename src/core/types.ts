@@ -27,6 +27,11 @@ export interface IconColors {
 export interface IconStyle {
   /** 모서리 둥글기 0-100 */
   radius: number;
+  /** 도형이 캔버스를 채우는 정도 50-100 (100 = 여백 없이 꽉 참) */
+  shapeScale: number;
+  /** 도형 아웃라인 두께 (1024 기준, 0 = 없음) */
+  shapeOutline: number;
+  shapeOutlineColor: string;
   /** 글리프 크기 비율 0.2-0.85 */
   glyphScale: number;
   /** 글리프 선 두께 (1024 기준) */

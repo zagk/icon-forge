@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createText, DEFAULT_SPEC, normalizeSpec } from '../presets';
 import { renderSvg } from '../render';
-import { buildShape } from '../shapes';
+import { buildShape, shapeScaleFactor } from '../shapes';
 import { layoutText } from '../text';
 import type { IconSpec, ShapeKey } from '../types';
 
@@ -28,6 +28,12 @@ describe('buildShape', () => {
   it('문서형만 접힌 모서리를 가진다', () => {
     expect(buildShape('document', 30).fold).toBeTruthy();
     expect(buildShape('circle', 30).fold).toBeNull();
+  });
+
+  it('모양 크기 100% 는 캔버스를 꽉 채운다', () => {
+    expect(shapeScaleFactor(88)).toBeCloseTo(1, 5);
+    expect(shapeScaleFactor(100)).toBeGreaterThan(1.1);
+    expect(shapeScaleFactor(50)).toBeLessThan(0.8);
   });
 });
 
@@ -72,6 +78,15 @@ describe('renderSvg', () => {
     expect(svg).toContain('stroke-width="12"');
     expect(svg).toContain('paint-order="stroke"');
     expect(renderSvg(spec)).not.toContain('paint-order="stroke"');
+  });
+
+  it('도형 아웃라인을 켜면 body 에 stroke 가 그려진다', () => {
+    const outlined = structuredClone(spec);
+    outlined.style.shapeOutline = 10;
+    outlined.style.shapeOutlineColor = '#111111';
+    const svg = renderSvg(outlined);
+    expect(svg).toContain('stroke-width="10"');
+    expect(svg).toContain('paint-order="stroke"');
   });
 
   it('id 접두사로 defs 충돌을 막는다', () => {

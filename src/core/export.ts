@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildIcns, buildIco, ICNS_TYPES } from './binary';
 import { renderSvg } from './render';
-import { buildShape } from './shapes';
+import { buildShape, shapeScaleFactor } from './shapes';
 import { FONTS, layoutText, lineOffsets } from './text';
 import type { IconSpec, TextLayer } from './types';
 
@@ -138,7 +138,9 @@ async function renderCanvas(spec: IconSpec, size: number): Promise<HTMLCanvasEle
   if (spec.texts.length) {
     ctx.save();
     ctx.scale(size / 1024, size / 1024);
-    const cap = buildShape(spec.shape, spec.style.radius).textWidth;
+    const cap =
+      buildShape(spec.shape, spec.style.radius).textWidth *
+      shapeScaleFactor(spec.style.shapeScale);
     for (const layer of spec.texts) drawTextLayer(ctx, layer, cap);
     ctx.restore();
   }

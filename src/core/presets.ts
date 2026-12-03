@@ -52,6 +52,9 @@ export const DEFAULT_SPEC: IconSpec = {
   },
   style: {
     radius: 28,
+    shapeScale: 88,
+    shapeOutline: 0,
+    shapeOutlineColor: '#0B1220',
     glyphScale: 0.5,
     glyphStroke: 44,
     grain: 0.05,
@@ -99,6 +102,9 @@ function makePreset(o: PresetInput): Preset {
     },
     style: {
       radius: o.radius ?? 28,
+      shapeScale: 88,
+      shapeOutline: 0,
+      shapeOutlineColor: '#0B1220',
       glyphScale: o.glyphScale ?? 0.48,
       glyphStroke: 44,
       grain: 0.05,
