@@ -13,7 +13,8 @@ import type { IconColors, IconSpec, IconStyle, TextLayer } from './core/types';
 const STORAGE_KEY = 'icon-forge:v1';
 
 // 배포 후 본인 저장소 주소로 바꾸거나, 빌드 시 VITE_REPO_URL 로 지정하세요.
-const REPO_URL = (import.meta.env.VITE_REPO_URL as string | undefined) ?? 'https://github.com';
+const REPO_URL =
+  (import.meta.env.VITE_REPO_URL as string | undefined) ?? 'https://github.com/zagk/icon-forge';
 
 type Tab = 'preset' | 'shape' | 'glyph' | 'color' | 'text' | 'style';
 
