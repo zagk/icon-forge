@@ -92,7 +92,7 @@ export function measureLine(
   return estimateWidth(text, size, weight, font === 'mono') + spacing;
 }
 
-export function layoutText(layer: TextLayer): TextLayout {
+export function layoutText(layer: TextLayer, maxWidthCap = Infinity): TextLayout {
   const raw = layer.uppercase ? layer.text.toUpperCase() : layer.text;
   const lines = raw.split('\n');
   let size = Math.max(8, layer.size);
@@ -100,11 +100,20 @@ export function layoutText(layer: TextLayer): TextLayout {
   const widthOf = (s: number) =>
     Math.max(0, ...lines.map((l) => measureLine(l, s, layer.weight, layer.font, layer.letterSpacing)));
 
+  // 알약 배경은 글자 폭보다 넓으므로, 도형 폭에서 배경 여백만큼 빼고 맞춘다.
+  const pillPad = layer.pill ? Math.max(0, layer.size) * 0.72 : 0;
+  const limit = layer.autoFit
+    ? Math.max(
+        80,
+        Math.min(layer.maxWidth > 0 ? layer.maxWidth : Infinity, maxWidthCap) - pillPad,
+      )
+    : 0;
+
   let width = widthOf(size);
-  if (layer.autoFit && layer.maxWidth > 0) {
+  if (limit > 0) {
     let guard = 0;
-    while (width > layer.maxWidth && guard < 6) {
-      size = Math.max(8, Math.floor((size * layer.maxWidth * 0.98) / width));
+    while (width > limit && guard < 6) {
+      size = Math.max(8, Math.floor((size * limit * 0.98) / width));
       width = widthOf(size);
       guard++;
       if (size <= 8) break;

@@ -1,4 +1,5 @@
 import { FONT_KEYS, FONTS } from '../../core/text';
+import { TEXT_DEFAULTS } from '../../core/presets';
 import type { TextLayer } from '../../core/types';
 import { ColorField, NumberField, Segmented, Slider, Toggle } from '../ui';
 import type { PanelProps } from '../panel-types';
@@ -84,6 +85,18 @@ export function TextPanel({
         <>
           <div className="divider" />
 
+          <div className="section-head">
+            <span className="field-label">선택한 레이어</span>
+            <button
+              type="button"
+              className="mini"
+              title="위치·크기·색 등 스타일을 기본값으로 되돌립니다"
+              onClick={() => updateText(selected.id, { ...TEXT_DEFAULTS, text: selected.text })}
+            >
+              초기화
+            </button>
+          </div>
+
           <div className="quick-row">
             <button
               type="button"
@@ -151,6 +164,7 @@ export function TextPanel({
             min={20}
             max={340}
             onChange={(size) => set({ size })}
+            defaultValue={TEXT_DEFAULTS.size}
           />
           <Slider
             label="자간"
@@ -158,6 +172,7 @@ export function TextPanel({
             min={-20}
             max={60}
             onChange={(letterSpacing) => set({ letterSpacing })}
+            defaultValue={TEXT_DEFAULTS.letterSpacing}
           />
           <Slider
             label="줄 간격"
@@ -167,6 +182,7 @@ export function TextPanel({
             step={0.02}
             digits={2}
             onChange={(lineHeight) => set({ lineHeight })}
+            defaultValue={TEXT_DEFAULTS.lineHeight}
           />
 
           <Segmented
@@ -181,6 +197,27 @@ export function TextPanel({
 
           <ColorField label="글자 색" value={selected.color} onChange={(color) => set({ color })} />
 
+          <Toggle label="아웃라인" checked={selected.outline} onChange={(outline) => set({ outline })} />
+          {selected.outline && (
+            <>
+              <ColorField
+                label="아웃라인 색"
+                value={selected.outlineColor}
+                onChange={(outlineColor) => set({ outlineColor })}
+              />
+              <Slider
+                label="아웃라인 두께"
+                value={selected.outlineWidth}
+                min={0}
+                max={48}
+                step={0.5}
+                digits={1}
+                onChange={(outlineWidth) => set({ outlineWidth })}
+                defaultValue={TEXT_DEFAULTS.outlineWidth}
+              />
+            </>
+          )}
+
           <div className="two-col">
             <NumberField label="X" value={selected.x} min={0} max={1024} onChange={(x) => set({ x })} />
             <NumberField label="Y" value={selected.y} min={0} max={1024} onChange={(y) => set({ y })} />
@@ -193,6 +230,7 @@ export function TextPanel({
             max={180}
             onChange={(rotation) => set({ rotation })}
             suffix="°"
+            defaultValue={TEXT_DEFAULTS.rotation}
           />
 
           <div className="toggle-row">
@@ -207,6 +245,7 @@ export function TextPanel({
               min={120}
               max={920}
               onChange={(maxWidth) => set({ maxWidth })}
+              defaultValue={TEXT_DEFAULTS.maxWidth}
             />
           )}
 
@@ -226,6 +265,7 @@ export function TextPanel({
                 step={0.02}
                 digits={2}
                 onChange={(pillOpacity) => set({ pillOpacity })}
+                defaultValue={TEXT_DEFAULTS.pillOpacity}
               />
             </>
           )}

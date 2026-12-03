@@ -1,10 +1,12 @@
 import { buildShape, SHAPE_LABEL } from '../../core/shapes';
+import { DEFAULT_SPEC } from '../../core/presets';
 import type { ShapeKey } from '../../core/types';
 import { Slider, Toggle } from '../ui';
 import type { PanelProps } from '../panel-types';
 
 const SHAPES: ShapeKey[] = [
   'document',
+  'portrait',
   'folder',
   'rounded',
   'squircle',
@@ -48,6 +50,7 @@ export function ShapePanel({ spec, update, updateStyle }: PanelProps) {
         min={0}
         max={100}
         onChange={(radius) => updateStyle({ radius })}
+        defaultValue={DEFAULT_SPEC.style.radius}
       />
       <Toggle
         label="문서 모서리 접기"

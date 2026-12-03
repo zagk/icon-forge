@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { renderSvg } from '../core/render';
+import { buildShape } from '../core/shapes';
 import { layoutText } from '../core/text';
 import type { IconSpec, TextLayer } from '../core/types';
 import { Segmented } from './ui';
@@ -26,6 +27,10 @@ export function Preview({
   onMoveText: (id: string, x: number, y: number) => void;
 }) {
   const svg = useMemo(() => renderSvg(spec, { idPrefix: 'main', size: 1024 }), [spec]);
+  const textWidthCap = useMemo(
+    () => buildShape(spec.shape, spec.style.radius).textWidth,
+    [spec.shape, spec.style.radius],
+  );
   const strip = useMemo(
     () =>
       STRIP_SIZES.map((size) => ({
@@ -87,7 +92,7 @@ export function Preview({
             spec.texts
               .filter((t) => t.visible)
               .map((layer) => {
-                const l = layoutText(layer);
+                const l = layoutText(layer, textWidthCap);
                 const w = layer.pill && l.pill ? l.pill.w : Math.max(l.width, 40);
                 const h = layer.pill && l.pill ? l.pill.h : Math.max(l.height, 40);
                 const tx = layer.align === 'center' ? -50 : layer.align === 'right' ? -100 : 0;

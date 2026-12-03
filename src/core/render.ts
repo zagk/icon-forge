@@ -35,8 +35,8 @@ function gradientCoords(angle: number) {
   };
 }
 
-function renderTextLayer(layer: TextLayer): string {
-  const layout = layoutText(layer);
+function renderTextLayer(layer: TextLayer, maxWidthCap: number): string {
+  const layout = layoutText(layer, maxWidthCap);
   const anchors = textAnchor(layer.align);
   const parts: string[] = [];
   parts.push(
@@ -55,12 +55,19 @@ function renderTextLayer(layer: TextLayer): string {
   }
 
   const offsets = lineOffsets(layout);
+  const outline =
+    layer.outline && layer.outlineWidth > 0
+      ? ` stroke="${safeColor(layer.outlineColor, '#0B1220')}" stroke-width="${round(
+          layer.outlineWidth,
+        )}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"`
+      : '';
   layout.lines.forEach((line, i) => {
     if (!line) return;
     parts.push(
       `<text x="0" y="${round(offsets[i])}" text-anchor="${anchors}" ` +
         `font-family="${esc(FONTS[layer.font].css)}" font-size="${round(layout.size)}" ` +
-        `font-weight="${layer.weight}" letter-spacing="${round(layer.letterSpacing)}" ` +
+        `font-weight="${layer.weight}" letter-spacing="${round(layer.letterSpacing)}"` +
+        `${outline} ` +
         `fill="${safeColor(layer.color, '#FFFFFF')}" dominant-baseline="central" xml:space="preserve">${esc(line)}</text>`,
     );
   });
@@ -162,7 +169,9 @@ export function renderSvg(spec: IconSpec, options: RenderOptions = {}): string {
       })()
     : '';
 
-  const texts = includeText ? visibleTexts.map(renderTextLayer).join('') : '';
+  const texts = includeText
+    ? visibleTexts.map((layer) => renderTextLayer(layer, shape.textWidth)).join('')
+    : '';
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024" ` +

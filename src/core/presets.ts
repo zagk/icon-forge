@@ -7,26 +7,33 @@ export function uid(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
+export const TEXT_DEFAULTS: Omit<TextLayer, 'id'> = {
+  text: 'TEXT',
+  x: 512,
+  y: 790,
+  size: 150,
+  weight: 800,
+  font: 'sans',
+  color: '#FFFFFF',
+  align: 'center',
+  letterSpacing: 6,
+  lineHeight: 1.08,
+  uppercase: true,
+  rotation: 0,
+  visible: true,
+  pill: true,
+  pillColor: '#0B1220',
+  pillOpacity: 0.3,
+  outline: false,
+  outlineWidth: 10,
+  outlineColor: '#0B1220',
+  autoFit: true,
+  maxWidth: 640,
+};
+
 export function createText(partial: Partial<TextLayer> = {}): TextLayer {
   return {
-    text: 'TEXT',
-    x: 512,
-    y: 790,
-    size: 150,
-    weight: 800,
-    font: 'sans',
-    color: '#FFFFFF',
-    align: 'center',
-    letterSpacing: 6,
-    lineHeight: 1.08,
-    uppercase: true,
-    rotation: 0,
-    visible: true,
-    pill: true,
-    pillColor: '#0B1220',
-    pillOpacity: 0.3,
-    autoFit: true,
-    maxWidth: 640,
+    ...TEXT_DEFAULTS,
     ...partial,
     // 복제/가져오기 시에도 항상 새 id 를 보장한다.
     id: uid(),

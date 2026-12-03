@@ -18,6 +18,7 @@ export function Slider({
   onChange,
   suffix = '',
   digits = 0,
+  defaultValue,
 }: {
   label: string;
   value: number;
@@ -27,7 +28,13 @@ export function Slider({
   onChange: (v: number) => void;
   suffix?: string;
   digits?: number;
+  /** 더블클릭했을 때 되돌아갈 값 */
+  defaultValue?: number;
 }) {
+  const reset = () => {
+    if (defaultValue !== undefined) onChange(defaultValue);
+  };
+
   return (
     <div className="ctl">
       <div className="ctl-head">
@@ -44,6 +51,8 @@ export function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
+        onDoubleClick={reset}
+        title={defaultValue !== undefined ? '더블클릭하면 기본값으로 초기화' : undefined}
       />
     </div>
   );

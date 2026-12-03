@@ -1,4 +1,4 @@
-import { PALETTES } from '../../core/presets';
+import { DEFAULT_SPEC, PALETTES } from '../../core/presets';
 import { ColorField, Segmented, Slider } from '../ui';
 import type { PanelProps } from '../panel-types';
 
@@ -32,6 +32,7 @@ export function ColorPanel({ spec, updateColors }: PanelProps) {
             max={360}
             onChange={(angle) => updateColors({ angle })}
             suffix="°"
+            defaultValue={DEFAULT_SPEC.colors.angle}
           />
         </>
       )}

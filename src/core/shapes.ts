@@ -65,9 +65,30 @@ export interface ShapeGeometry {
   body: string;
   /** 접힌 모서리(문서형) 채움 경로 */
   fold: string | null;
+  /** 텍스트(알약 배경 포함)가 넘지 않아야 하는 권장 최대 폭 */
+  textWidth: number;
 }
 
+const TEXT_WIDTH: Record<ShapeKey, number> = {
+  document: 860,
+  portrait: 560,
+  folder: 840,
+  rounded: 860,
+  squircle: 780,
+  circle: 620,
+  hexagon: 700,
+  shield: 660,
+  tag: 700,
+};
+
 export function buildShape(shape: ShapeKey, radiusPct = 30): ShapeGeometry {
+  return { ...buildShapeGeometry(shape, radiusPct), textWidth: TEXT_WIDTH[shape] };
+}
+
+function buildShapeGeometry(
+  shape: ShapeKey,
+  radiusPct = 30,
+): { body: string; fold: string | null } {
   const min = PAD;
   const max = SIZE - PAD;
   const rBase = clamp(radiusPct, 0, 100) / 100;
@@ -129,6 +150,18 @@ export function buildShape(shape: ShapeKey, radiusPct = 30): ShapeGeometry {
       return { body: roundedPolygon(pts, corner(18, 70)), fold: null };
     }
 
+    case 'portrait': {
+      const width = 640;
+      const x0 = (SIZE - width) / 2;
+      const pts: Pt[] = [
+        [x0, min],
+        [x0 + width, min],
+        [x0 + width, max],
+        [x0, max],
+      ];
+      return { body: roundedPolygon(pts, corner(18, 140)), fold: null };
+    }
+
     case 'rounded':
       return {
         body: roundedPolygon(
@@ -163,6 +196,7 @@ export function buildShape(shape: ShapeKey, radiusPct = 30): ShapeGeometry {
 
 export const SHAPE_LABEL: Record<ShapeKey, string> = {
   document: '문서',
+  portrait: '세로 사각',
   folder: '폴더',
   rounded: '둥근 사각',
   squircle: '스쿼클',

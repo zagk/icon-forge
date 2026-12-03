@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildIcns, buildIco, ICNS_TYPES } from './binary';
 import { renderSvg } from './render';
+import { buildShape } from './shapes';
 import { FONTS, layoutText, lineOffsets } from './text';
 import type { IconSpec, TextLayer } from './types';
 
@@ -45,29 +46,44 @@ function drawLine(
   y: number,
   layer: TextLayer,
   spacing: number,
-  size: number,
+  outline: { width: number; color: string } | null,
 ) {
   if (!text) return;
+
+  if (outline) {
+    ctx.lineWidth = outline.width;
+    ctx.strokeStyle = outline.color;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+  }
+
   if (spacing === 0) {
+    if (outline) ctx.strokeText(text, x, y);
     ctx.fillText(text, x, y);
     return;
   }
+
   const chars = [...text];
   const widths = chars.map((ch) => ctx.measureText(ch).width);
   const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
   let cursor = layer.align === 'center' ? x - total / 2 : layer.align === 'right' ? x - total : x;
-  ctx.textAlign = 'left';
-  void size;
-  chars.forEach((ch, i) => {
-    ctx.fillText(ch, cursor, y);
+  const xs: number[] = [];
+  chars.forEach((_, i) => {
+    xs.push(cursor);
     cursor += widths[i] + spacing;
   });
+
+  ctx.textAlign = 'left';
+  if (outline) {
+    chars.forEach((ch, i) => ctx.strokeText(ch, xs[i], y));
+  }
+  chars.forEach((ch, i) => ctx.fillText(ch, xs[i], y));
   ctx.textAlign = layer.align;
 }
 
-function drawTextLayer(ctx: CanvasRenderingContext2D, layer: TextLayer) {
+function drawTextLayer(ctx: CanvasRenderingContext2D, layer: TextLayer, maxWidthCap: number) {
   if (!layer.visible || !layer.text.trim()) return;
-  const layout = layoutText(layer);
+  const layout = layoutText(layer, maxWidthCap);
 
   ctx.save();
   ctx.translate(layer.x, layer.y);
@@ -87,9 +103,14 @@ function drawTextLayer(ctx: CanvasRenderingContext2D, layer: TextLayer) {
   ctx.textBaseline = 'middle';
   ctx.textAlign = layer.align === 'left' ? 'left' : layer.align === 'right' ? 'right' : 'center';
 
+  const outline =
+    layer.outline && layer.outlineWidth > 0
+      ? { width: layer.outlineWidth, color: layer.outlineColor }
+      : null;
+
   const offsets = lineOffsets(layout);
   layout.lines.forEach((line, i) => {
-    drawLine(ctx, line, 0, offsets[i], layer, layer.letterSpacing, layout.size);
+    drawLine(ctx, line, 0, offsets[i], layer, layer.letterSpacing, outline);
   });
 
   ctx.restore();
@@ -117,7 +138,8 @@ async function renderCanvas(spec: IconSpec, size: number): Promise<HTMLCanvasEle
   if (spec.texts.length) {
     ctx.save();
     ctx.scale(size / 1024, size / 1024);
-    for (const layer of spec.texts) drawTextLayer(ctx, layer);
+    const cap = buildShape(spec.shape, spec.style.radius).textWidth;
+    for (const layer of spec.texts) drawTextLayer(ctx, layer, cap);
     ctx.restore();
   }
 

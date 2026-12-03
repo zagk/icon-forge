@@ -1,5 +1,6 @@
 export type ShapeKey =
   | 'document'
+  | 'portrait'
   | 'folder'
   | 'rounded'
   | 'squircle'
@@ -61,6 +62,10 @@ export interface TextLayer {
   pill: boolean;
   pillColor: string;
   pillOpacity: number;
+  /** 글자 외곽선 */
+  outline: boolean;
+  outlineWidth: number;
+  outlineColor: string;
   /** 최대 너비에 맞춰 자동 축소 */
   autoFit: boolean;
   maxWidth: number;

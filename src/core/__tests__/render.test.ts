@@ -7,6 +7,7 @@ import type { IconSpec, ShapeKey } from '../types';
 
 const SHAPES: ShapeKey[] = [
   'document',
+  'portrait',
   'folder',
   'rounded',
   'squircle',
@@ -60,6 +61,17 @@ describe('renderSvg', () => {
     const without = renderSvg(spec, { includeText: false });
     expect(withText).toContain('<text');
     expect(without).not.toContain('<text');
+  });
+
+  it('아웃라인을 켜면 stroke 와 paint-order 가 추가된다', () => {
+    const outlined = structuredClone(spec);
+    outlined.texts[0].outline = true;
+    outlined.texts[0].outlineWidth = 12;
+    outlined.texts[0].outlineColor = '#000000';
+    const svg = renderSvg(outlined);
+    expect(svg).toContain('stroke-width="12"');
+    expect(svg).toContain('paint-order="stroke"');
+    expect(renderSvg(spec)).not.toContain('paint-order="stroke"');
   });
 
   it('id 접두사로 defs 충돌을 막는다', () => {
